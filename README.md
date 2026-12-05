@@ -29,6 +29,29 @@ graph TD
   grade -.need more evidence.-> refine --> plan_tools
 ```
 
+## How you use it
+
+It is **not a chatbot**. It is an on-call assistant: something fails, it investigates on its own and posts a written report.
+
+```
+Jenkins build fails / Grafana alert fires ─► webhook ─► agent investigates ─► report (web page, API, Slack)
+```
+
+You only give feedback on a report ("right" or "wrong"). Three ways to run it today:
+
+```bash
+make serve                                   # web UI at http://localhost:8000/ui (click a scenario to run it)
+python -m investigator investigate --scenario s05          # one investigation in the terminal
+curl -X POST localhost:8000/webhooks/manual -H 'X-Investigator-Token: <token>' \
+  -H 'Content-Type: application/json' -d '{"title":"checkout API failing","container":"backend-dev"}'
+```
+
+Running automatically needs it deployed where Jenkins and Grafana can reach it (see "Deploying it"). Free-form chat ("why is X slow?") is not implemented.
+
+### How tool use works
+
+The model is told which read-only tools exist and replies with structured JSON, for example `{"calls":[{"tool":"container_logs","args":{"name":"backend-dev"},"why":"..."}]}`. My code validates every call (allowlisted containers and jobs, name patterns, length and time-window limits), drops duplicates, runs the valid ones, and feeds the results back as evidence for up to 3 rounds. The model never executes anything. This is LLM-planned tool use through schema-validated JSON, **not** the provider's native `tools=` function-calling API, so it works with any OpenAI-compatible model.
+
 ## Why it is "agentic RAG" and not just RAG
 
 | | Plain RAG (the baseline) | This agent |
@@ -43,7 +66,7 @@ graph TD
 
 ```bash
 make setup          # venv + install
-make test           # 39 tests, all offline
+make test           # 42 tests, all offline
 make eval-offline   # agent vs plain RAG on 17 recorded failure scenarios
 python -m investigator investigate --scenario s16   # watch one investigation step by step
 make serve          # http://localhost:8000/ui → click a scenario to run it
@@ -199,10 +222,12 @@ CLI: `python -m investigator {ingest, investigate, eval, serve, worker, graph}`.
 
 ## Limitations and next steps
 
-- Real-LLM numbers come from a small synthetic set. Next: more scenarios recorded from the demo app or a real failed build.
-- Single-service view. Correlating several services, and a Kubernetes adapter, are next.
-- The live Jenkins + Grafana stack still needs one end-to-end run with injected faults, and scenarios recorded from it (`provenance: recorded`).
-- Possible outputs to add: a PR comment on the offending commit, and a PagerDuty note.
+Known gaps, in order of importance:
+- **Not deployed.** It runs on one machine and nothing calls it automatically. Deploying it where Jenkins and Grafana can reach it, plus a Slack webhook, is the next step.
+- **Small, self-written benchmark.** 17 synthetic scenarios, 3 runs each. Next: record scenarios from real failed builds.
+- **Few triggers.** Only one Grafana alert rule exists (Redis connection errors on the test server). Nothing fires on 5xx or 4xx bursts yet.
+- **HTTP status lines can be dropped from long logs.** The log shrinker keeps lines near words like "error" and "failed" plus the end of the log, but not bare `404`/`500` status codes, and request lines carry terminal color codes. Fix: strip color codes and keep 4xx/5xx lines.
+- **No chat interface**, no multi-service correlation, no Kubernetes adapter, no per-day LLM spend limit, and the token price is not configured, so cost shows $0.
 
 ## Resume line (fill in with **measured** numbers only)
 

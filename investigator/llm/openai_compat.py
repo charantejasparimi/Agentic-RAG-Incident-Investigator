@@ -19,7 +19,9 @@ class OpenAICompatLLM:
 
         if not settings.llm_api_key:
             raise RuntimeError("LLM_PROVIDER=openai_compat needs LLM_API_KEY")
-        self.client = OpenAI(base_url=settings.llm_base_url or None, api_key=settings.llm_api_key, timeout=60)
+        self.client = OpenAI(base_url=settings.llm_base_url or None, api_key=settings.llm_api_key, timeout=90,
+                             default_headers=settings.llm_extra_headers or None)
+        self.reasoning = settings.llm_reasoning_effort
         self.model = settings.llm_model
         self.json_mode = settings.llm_json_mode
         self.price_in = settings.llm_price_in_per_mtok
@@ -27,6 +29,8 @@ class OpenAICompatLLM:
 
     def _call(self, messages: list[dict]) -> tuple[str, int, int]:
         kwargs: dict[str, Any] = {"model": self.model, "messages": messages, "temperature": 0}
+        if self.reasoning:
+            kwargs["reasoning_effort"] = self.reasoning
         if self.json_mode:
             kwargs["response_format"] = {"type": "json_object"}
         resp = self.client.chat.completions.create(**kwargs)

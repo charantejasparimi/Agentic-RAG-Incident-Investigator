@@ -44,6 +44,8 @@ class Settings:
     llm_api_key: str = ""
     llm_model: str = "llama-3.3-70b-versatile"
     llm_json_mode: bool = True
+    llm_extra_headers: dict = field(default_factory=dict)
+    llm_reasoning_effort: str = ""
     llm_price_in_per_mtok: float = 0.0
     llm_price_out_per_mtok: float = 0.0
     # Retrieval / storage
@@ -88,6 +90,8 @@ class Settings:
             llm_api_key=os.getenv("LLM_API_KEY", ""),
             llm_model=os.getenv("LLM_MODEL", cls.llm_model),
             llm_json_mode=os.getenv("LLM_JSON_MODE", "true").lower() != "false",
+            llm_extra_headers=dict(x.split("=", 1) for x in _list("LLM_EXTRA_HEADERS") if "=" in x),
+            llm_reasoning_effort=os.getenv("LLM_REASONING_EFFORT", ""),
             llm_price_in_per_mtok=_f("LLM_PRICE_IN_PER_MTOK", 0.0),
             llm_price_out_per_mtok=_f("LLM_PRICE_OUT_PER_MTOK", 0.0),
             embedder=os.getenv("EMBEDDER", "hash"),

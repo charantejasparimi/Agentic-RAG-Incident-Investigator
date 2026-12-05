@@ -128,19 +128,24 @@ There are 17 failure scenarios in `eval/scenarios/`. Each has a trigger payload,
 | build / deploy | disk full (s06), port already allocated (s07), image tag not found (s08), pip conflict (s09), failing test (s10) |
 | perf / none | p95 latency regression (s13), nothing actually wrong (s14 → expected `unknown`) |
 
-Offline results (`eval/results/sample/`, fake LLM, hashing embeddings):
+Results, one run each, on the same 17 scenarios:
 
-| split | mode | n | accuracy | grounded | false-confident | tokens / incident |
-|---|---|---|---|---|---|---|
-| holdout | **agent** | 8 | **100%** | 100% | 0% | ~8.2k |
-| holdout | plain RAG | 8 | 62% | 62% | 0% | ~1.5k |
-| all | **agent** | 17 | **100%** | 94% | 0% | ~7.9k |
-| all | plain RAG | 17 | 76% | 71% | 0% | ~1.5k |
+| run | split | mode | n | accuracy | grounded | false-confident | median latency | tokens / incident |
+|---|---|---|---|---|---|---|---|---|
+| real LLM (`deepseek-v4.1-flash` via IsoQuant) | holdout | **agent** | 8 | **100%** | 75% | 0% | 8.2 s | ~10.2k |
+| real LLM | holdout | plain RAG | 8 | 75% | 75% | 0% | 3.9 s | ~5.5k |
+| real LLM | all | **agent** | 17 | **100%** | 82% | 0% | 8.9 s | ~9.9k |
+| real LLM | all | plain RAG | 17 | 82% | 82% | 0% | 4.0 s | ~5.5k |
+| offline fake LLM | all | agent / plain RAG | 17 | 100% / 76% | 94% / 71% | 0% / 0% | 0.04 s | ~7.9k / ~1.5k |
+
+Files: `eval/results/live-deepseek/` (real model) and `eval/results/sample/` (offline).
 
 How to read this honestly:
-- The offline "LLM" is a set of regex signatures, and I wrote both the signatures and the scenarios. **The 100% is not a claim about model intelligence.** It shows the plumbing works and where the *structure* helps. The baseline only sees the first log. It misses causes that show up only in `docker inspect` (OOMKilled), in host/kernel logs, in healthcheck state, or in a container behind a generic Jenkins smoke-test failure.
-- In both modes the guard keeps wrong answers below 0.6 confidence: "false-confident = 0%" is the safety property working.
-- The numbers that belong on a resume come from `make eval-live` with a real model. Use `--split holdout`, run it more than once, and report what you get.
+- **Plain RAG fails where the cause is not in the first log.** With the real model it missed three: s05 and s16 (the cause is `OOMKilled` in `docker inspect`, and s16 also has misleading Redis errors in the log) and s17 (a smoke test fails and the real error is in the container log). The agent found all three by choosing the right tool.
+- **The cost is about twice the tokens and latency.** That is the trade for the extra evidence.
+- **This is a small, synthetic benchmark.** There are 17 scenarios, written by me, and I looked at the dev ones while building. Real incidents are messier, and 17/17 will not hold on them. One run each, no repeats, so there is no variance estimate. Cost shows $0 because no token price was configured.
+- **Several agent answers sit at 0.50 confidence** (s02, s06, s08, s09, s10). For those the only evidence is the Jenkins console, so the guard caps confidence at 0.5. That is intended, not a bug.
+- **False-confident was 0% in both modes**: no wrong answer reached 0.6 confidence.
 
 `grounded` means the root cause has a verified quote containing a ground-truth keyword. `false-confident` means the answer was wrong with confidence ≥ 0.6.
 
@@ -193,7 +198,7 @@ CLI: `python -m investigator {ingest, investigate, eval, serve, worker, graph}`.
 
 ## Limitations and next steps
 
-- No real-LLM numbers yet. That needs an API key: run `make eval-live`.
+- Real-LLM numbers come from a single run on a small synthetic set. Next: more scenarios recorded from the demo app, and 3 repeats per scenario.
 - Single-service view. Correlating several services, and a Kubernetes adapter, are next.
 - The live Jenkins + Grafana stack still needs one end-to-end run with injected faults, and scenarios recorded from it (`provenance: recorded`).
 - Possible outputs to add: a PR comment on the offending commit, and a PagerDuty note.

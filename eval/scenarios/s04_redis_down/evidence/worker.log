@@ -1,0 +1,5 @@
+2026-12-04T10:05:00.000Z INFO  worker started, queue=orders
+2026-12-04T10:06:12.413Z ERROR worker poll failed
+redis.exceptions.ConnectionError: Error -2 connecting to orders-cache:6379. Name or service not known.
+2026-12-04T10:06:17.414Z ERROR worker poll failed
+redis.exceptions.ConnectionError: Error -2 connecting to orders-cache:6379. Name or service not known.

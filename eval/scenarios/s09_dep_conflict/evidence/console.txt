@@ -1,0 +1,17 @@
+Started by GitHub push by dev
+[Pipeline] stage (Checkout)
+Cloning repository https://git.local/demo/orders-api.git
+Checking out Revision 4f1c2ab (refs/remotes/origin/main)
+[Pipeline] stage (Test)
++ pytest -q
+........................................ [100%]
+42 passed, 3 warnings in 6.02s
+[Pipeline] stage (Build)
++ docker build -t registry.local/orders-api:55 .
+#8 [4/5] RUN pip install -r requirements.txt
+#8 12.01 ERROR: Cannot install fastapi==0.115.0 and pydantic==1.9.0 because these package versions have conflicting dependencies.
+#8 12.01 The conflict is caused by:
+#8 12.01     fastapi 0.115.0 depends on pydantic!=1.8,!=1.8.1,!=2.0.0,<3.0.0 and >=1.7.4
+#8 12.02 ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/
+ERROR: script returned exit code 1
+Finished: FAILURE

@@ -1,0 +1,23 @@
+id: s01_missing_env
+title: orders-api down after deploy
+split: dev
+provenance: synthetic
+trigger:
+  source: grafana
+  payload_file: trigger.json
+ground_truth:
+  category: config.missing_env
+  root_cause_keywords:
+  - DATABASE_URL
+  - KeyError
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: container_logs:orders-api
+evidence_map:
+  container_logs:
+    orders-api: evidence/api.log
+  container_inspect:
+    orders-api: evidence/inspect.json
+  git_recent_commits: evidence/git.txt
+  loki_query:
+    orders-api: evidence/api.log

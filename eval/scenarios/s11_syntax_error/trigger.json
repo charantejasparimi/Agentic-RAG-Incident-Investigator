@@ -1,0 +1,20 @@
+{
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "ServiceDown",
+        "service": "orders-api",
+        "container": "orders-api",
+        "severity": "critical"
+      },
+      "annotations": {
+        "summary": "orders-api is not responding to probes"
+      },
+      "startsAt": "2026-12-04T10:10:00Z",
+      "fingerprint": "a11",
+      "generatorURL": "http://grafana.local/alerting/grafana/x/view"
+    }
+  ]
+}

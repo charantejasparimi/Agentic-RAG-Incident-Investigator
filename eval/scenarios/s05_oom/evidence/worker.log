@@ -1,0 +1,5 @@
+2026-12-04T10:01:00.000Z INFO  worker started, queue=orders
+2026-12-04T10:01:05.000Z INFO  nightly export: loading all orders (rows=250000)
+2026-12-04T10:01:40.000Z WARNING worker heartbeat late by 12s; health check failed once
+2026-12-04T10:02:10.000Z INFO  worker started, queue=orders
+2026-12-04T10:02:15.000Z INFO  nightly export: loading all orders (rows=250000)

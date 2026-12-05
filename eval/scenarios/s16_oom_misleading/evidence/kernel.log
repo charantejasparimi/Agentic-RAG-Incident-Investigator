@@ -1,0 +1,2 @@
+2026-12-04T10:10:00.390Z [host] kernel: Out of memory: Killed process 912 (uvicorn) anon-rss:261000kB
+2026-12-04T10:10:00.395Z [docker] orders-redis restarted by operator (maintenance)

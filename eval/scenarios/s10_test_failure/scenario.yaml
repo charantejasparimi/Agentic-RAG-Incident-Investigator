@@ -1,0 +1,18 @@
+id: s10_test_failure
+title: pipeline failed in test stage
+split: holdout
+provenance: synthetic
+trigger:
+  source: jenkins
+  payload_file: trigger.json
+ground_truth:
+  category: build.test_failure
+  root_cause_keywords:
+  - test_order_total
+  - failed
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: jenkins_console
+evidence_map:
+  jenkins_console: evidence/console.txt
+  git_recent_commits: evidence/git.txt

@@ -1,0 +1,12 @@
+{
+  "llm_provider": "fake",
+  "model": "fake-heuristic-v1",
+  "embedder": "hash-v1",
+  "prompts": "bd711fcc31d4",
+  "git": "",
+  "split": "all",
+  "modes": [
+    "agent",
+    "baseline"
+  ]
+}

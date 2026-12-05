@@ -1,0 +1,15 @@
+commit 4f1c2ab
+Date: 2026-12-04 09:40:00 +0530
+Author: dev
+
+    orders: link orders to customers
+
+ migrations/versions/0008_customer_fk.py | 22 +++
+
+commit 7d1e0aa
+Date: 2026-12-04 09:41:00 +0530
+Author: dev
+
+    customers: add model (migration 0009)
+
+ migrations/versions/0009_customers.py | 30 +++

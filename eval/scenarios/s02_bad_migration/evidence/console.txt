@@ -1,0 +1,19 @@
+Started by GitHub push by dev
+[Pipeline] stage (Checkout)
+Cloning repository https://git.local/demo/orders-api.git
+Checking out Revision 4f1c2ab (refs/remotes/origin/main)
+[Pipeline] stage (Test)
++ pytest -q
+........................................ [100%]
+42 passed, 3 warnings in 6.02s
+[Pipeline] stage (Build)
++ docker build -t registry.local/orders-api:51 .
+Successfully built 1f2e3d4c5b6a
+[Pipeline] stage (Deploy)
++ docker compose run --rm api alembic upgrade head
+INFO  [alembic.runtime.migration] Running upgrade 0007 -> 0008, add orders.customer_id fk
+Traceback (most recent call last):
+sqlalchemy.exc.ProgrammingError: (psycopg2.errors.UndefinedTable) relation "customers" does not exist
+[SQL: ALTER TABLE orders ADD CONSTRAINT fk_orders_customer FOREIGN KEY(customer_id) REFERENCES customers (id)]
+ERROR: script returned exit code 1
+Finished: FAILURE

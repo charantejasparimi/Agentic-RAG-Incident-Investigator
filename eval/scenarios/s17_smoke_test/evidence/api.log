@@ -1,0 +1,5 @@
+2026-12-04T10:10:00.100Z INFO  uvicorn.error Started server process [1]
+Traceback (most recent call last):
+  File "/app/app/queue.py", line 6, in <module>
+    REDIS_URL = os.environ["REDIS_URL"]
+KeyError: 'REDIS_URL'

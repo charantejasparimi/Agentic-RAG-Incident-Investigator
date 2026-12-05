@@ -1,0 +1,43 @@
+// Demo pipeline mirroring a common pattern: test -> build -> push -> deploy with compose.
+// On failure it notifies the investigator (never fails the build because of it).
+pipeline {
+  agent any
+  environment {
+    REGISTRY = "localhost:5000"
+    IMAGE = "${REGISTRY}/orders-api"
+    IMAGE_TAG = "${BUILD_NUMBER}"
+    SERVICE_NAME = "orders-api"
+    INVESTIGATOR_URL = "http://investigator-api:8000"
+  }
+  stages {
+    stage('Test')   { steps { script { env.LAST_STAGE = 'Test' }   sh 'cd demo_app && python -m pytest -q' } }
+    stage('Build')  { steps { script { env.LAST_STAGE = 'Build' }  sh 'cd demo_app && docker build -t $IMAGE:$IMAGE_TAG .' } }
+    stage('Push')   { steps { script { env.LAST_STAGE = 'Push' }   sh 'docker push $IMAGE:$IMAGE_TAG' } }
+    stage('Deploy') {
+      steps {
+        script { env.LAST_STAGE = 'Deploy' }
+        sh '''
+          cd demo_app
+          docker network create backend-network || true
+          docker compose down || true
+          IMAGE_TAG=$IMAGE_TAG docker compose up -d --no-build
+          ./scripts/smoke.sh http://orders-api:8000/healthz
+        '''
+      }
+    }
+  }
+  post {
+    failure {
+      withCredentials([string(credentialsId: 'investigator-token', variable: 'INV_TOKEN')]) {
+        sh '''
+          cat <<EOF2 | curl -fsS -m 10 -X POST "$INVESTIGATOR_URL/webhooks/jenkins" \
+            -H "Content-Type: application/json" -H "X-Investigator-Token: $INV_TOKEN" --data-binary @- || true
+          {"job":"$JOB_NAME","build":$BUILD_NUMBER,"build_url":"$BUILD_URL","result":"FAILURE",
+           "stage":"${LAST_STAGE:-unknown}","commit":"${GIT_COMMIT:-}","branch":"${GIT_BRANCH:-}",
+           "image_tag":"$IMAGE_TAG","service":"$SERVICE_NAME"}
+EOF2
+        '''
+      }
+    }
+  }
+}

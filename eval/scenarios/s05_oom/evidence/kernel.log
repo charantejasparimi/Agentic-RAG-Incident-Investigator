@@ -1,0 +1,2 @@
+2026-12-04T10:01:59.870Z [host] kernel: Memory cgroup out of memory: Killed process 4121 (python) total-vm:812044kB
+2026-12-04T10:01:59.870Z [host] kernel: Out of memory: Killed process 4121 (python) anon-rss:262144kB

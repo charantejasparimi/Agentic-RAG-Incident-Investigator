@@ -1,0 +1,65 @@
+# Optional live demo stack. Use together with compose.yml:
+#   docker network create backend-network
+#   docker compose -f docker/compose.yml -f docker/compose.live.yml up -d --build
+# Then deploy demo_app (via Jenkins or by hand) and inject faults with demo_app/inject.py.
+services:
+  api:
+    networks:
+      internal: {}
+      default: {}
+      backend-network: {aliases: [investigator-api]}
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      LOKI_URL: http://loki:3100
+      PROMETHEUS_URL: http://prometheus:9090
+      CONTAINER_ALLOWLIST: orders-api,orders-worker,orders-db,orders-redis
+  worker:
+    networks: [internal, default, backend-network]
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      LOKI_URL: http://loki:3100
+      PROMETHEUS_URL: http://prometheus:9090
+      CONTAINER_ALLOWLIST: orders-api,orders-worker,orders-db,orders-redis
+  loki:
+    image: grafana/loki:3.2.1
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    networks: [backend-network]
+  promtail:
+    image: grafana/promtail:3.2.1
+    command: ["-config.file=/etc/promtail/config.yml"]
+    volumes:
+      - ./promtail/config.yml:/etc/promtail/config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [backend-network]
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes: ["./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    networks: [backend-network]
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    volumes: ["/:/rootfs:ro", "/var/run:/var/run:ro", "/sys:/sys:ro", "/var/lib/docker/:/var/lib/docker:ro"]
+    networks: [backend-network]
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports: ["3000:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      INVESTIGATOR_TOKEN: ${INVESTIGATOR_TOKEN:-change-me}
+    volumes: ["./grafana/provisioning:/etc/grafana/provisioning:ro"]
+    networks: [backend-network]
+  registry:
+    image: registry:2
+    ports: ["5000:5000"]
+    networks: [backend-network]
+  jenkins:
+    image: jenkins/jenkins:lts-jdk17
+    ports: ["8081:8080"]
+    volumes: ["jenkins_home:/var/jenkins_home"]
+    networks: [backend-network]
+    # Create a Pipeline job "orders-api-pipeline" pointing at demo_app/Jenkinsfile, add a secret-text
+    # credential "investigator-token", and a read-only user + API token for JENKINS_USER/JENKINS_TOKEN.
+networks:
+  backend-network: {external: true}
+volumes:
+  jenkins_home: {}

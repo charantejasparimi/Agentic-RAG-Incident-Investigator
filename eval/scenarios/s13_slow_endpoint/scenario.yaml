@@ -1,0 +1,24 @@
+id: s13_slow_endpoint
+title: p95 latency alert on orders-api
+split: dev
+provenance: synthetic
+trigger:
+  source: grafana
+  payload_file: trigger.json
+ground_truth:
+  category: perf.latency_regression
+  root_cause_keywords:
+  - /orders
+  - enrichment
+  - took
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: container_logs:orders-api
+evidence_map:
+  prom_query:
+    default: evidence/prom.txt
+  container_logs:
+    orders-api: evidence/api.log
+  git_recent_commits: evidence/git.txt
+  loki_query:
+    default: evidence/loki.log

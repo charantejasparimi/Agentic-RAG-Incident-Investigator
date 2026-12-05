@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block sub %}LLM: {{ llm }}{% endblock %}
+{% block body %}
+<div class="card"><h1>Investigations</h1>
+{% if reports %}<table><tr><th>When (UTC)</th><th>Incident</th><th>Cause</th><th>Confidence</th><th>Mode</th></tr>
+{% for r in reports %}<tr>
+<td class="muted">{{ (r.created_at|string)[:19].replace('T',' ') }}</td>
+<td><a href="/ui/reports/{{ r.id }}">{{ r.title }}</a><br><span class="muted">{{ r.source or 'scenario' }}</span></td>
+<td><code>{{ r.category }}</code></td>
+<td><span class="pill {{ 'high' if r.confidence>=0.75 else 'medium' if r.confidence>=0.5 else 'low' }}">{{ '%.2f'|format(r.confidence) }}</span></td>
+<td>{{ r.mode }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No investigations yet. Send a Jenkins/Grafana webhook, or run a recorded scenario below.</p>{% endif %}
+</div>
+<div class="card"><h2>Run a recorded failure scenario</h2>
+<p class="muted">Uses recorded evidence instead of live Jenkins/Docker/Grafana, so it works offline.</p>
+<div class="grid">{% for s in scenarios %}
+<form method="post" action="/api/scenarios/{{ s.id }}/run" onsubmit="event.preventDefault();fetch(this.action,{method:'POST'}).then(r=>r.json()).then(j=>location='/ui/reports/'+j.report_id)">
+<button title="expected: {{ s.category.value }}" style="width:100%;text-align:left">▶ {{ s.id }}<br><small class="muted">{{ s.title }}</small></button></form>
+{% endfor %}</div></div>
+{% endblock %}

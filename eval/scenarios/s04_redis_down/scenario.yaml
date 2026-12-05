@@ -1,0 +1,23 @@
+id: s04_redis_down
+title: order queue backlog growing
+split: holdout
+provenance: synthetic
+trigger:
+  source: grafana
+  payload_file: trigger.json
+ground_truth:
+  category: cache.redis_unreachable
+  root_cause_keywords:
+  - '6379'
+  - redis
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: container_logs:orders-worker
+evidence_map:
+  container_logs:
+    orders-worker: evidence/worker.log
+  container_inspect:
+    orders-worker: evidence/inspect.json
+  git_recent_commits: evidence/git.txt
+  loki_query:
+    default: evidence/worker.log

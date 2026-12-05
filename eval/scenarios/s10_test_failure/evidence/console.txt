@@ -1,0 +1,14 @@
+Started by GitHub push by dev
+[Pipeline] stage (Test)
++ pytest -q
+..........F..............................
+=================================== FAILURES ===================================
+____________________________ test_order_total _________________________________
+    def test_order_total():
+>       assert order_total([50, 50], discount=0.1) == 100
+E       AssertionError: assert 90.0 == 100
+FAILED tests/test_orders.py::test_order_total - AssertionError: assert 90.0 == 100
+tests/test_orders.py:12: DeprecationWarning: datetime.datetime.utcnow() is deprecated
+==================== 1 failed, 41 passed, 3 warnings in 6.12s ====================
+ERROR: script returned exit code 1
+Finished: FAILURE

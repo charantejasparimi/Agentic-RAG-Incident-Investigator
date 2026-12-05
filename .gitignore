@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.egg-info/
+.env
+data/
+eval/results/*
+!eval/results/sample/
+.pytest_cache/
+demo_app/.env
+demo_app/.inject_state.json

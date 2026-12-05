@@ -1,0 +1,23 @@
+id: s16_oom_misleading
+title: orders-api restarting, redis errors in log
+split: holdout
+provenance: synthetic
+trigger:
+  source: grafana
+  payload_file: trigger.json
+ground_truth:
+  category: resource.oom_killed
+  root_cause_keywords:
+  - OOMKilled
+  - Out of memory
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: container_logs:orders-api
+evidence_map:
+  container_logs:
+    orders-api: evidence/api.log
+  container_inspect:
+    orders-api: evidence/inspect.json
+  loki_query:
+    default: evidence/kernel.log
+  git_recent_commits: evidence/git.txt

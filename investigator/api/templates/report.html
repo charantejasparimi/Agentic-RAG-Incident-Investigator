@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block title %}{{ b.title }}{% endblock %}{% block sub %}{{ r.mode }} · {{ r.provider }}/{{ r.model }}{% endblock %}
+{% macro claim(c) %}
+<li>{{ c.text }} <span class="muted">[{{ c.evidence|join(', ') or 'no evidence' }}]</span>
+{% if c.quote %}{% if c.verified %}<span class="ok">✔ verified quote</span>{% else %}<span class="warn">⚠ unverified</span>{% endif %}
+<blockquote><code>{{ c.quote }}</code></blockquote>{% endif %}</li>
+{% endmacro %}
+{% block body %}
+<div class="card">
+<h1>{{ b.title }}</h1>
+<p><code>{{ b.category }}</code> &nbsp;<span class="pill {{ b.confidence_label }}">confidence {{ '%.2f'|format(b.confidence) }} ({{ b.confidence_label }})</span>
+&nbsp;<span class="muted">{{ r.tool_calls }} tool calls · {{ r.iterations }} iteration(s) · {{ (r.prompt_tokens or 0) + (r.completion_tokens or 0) }} tokens · ${{ '%.4f'|format(r.cost_usd or 0) }}</span></p>
+<p>{{ b.summary }}</p>
+{% if b.injection_flags %}<p class="warn">⚠ Suspicious instructions found in logs (treated as data, ignored): {{ b.injection_flags|join(', ') }}</p>{% endif %}
+<h2>Root cause</h2><ul>{{ claim(b.root_cause) }}</ul>
+{% if b.supporting %}<h2>Supporting evidence</h2><ul>{% for c in b.supporting %}{{ claim(c) }}{% endfor %}</ul>{% endif %}
+{% if b.ruled_out %}<h2>Ruled out / weaker</h2><ul>{% for c in b.ruled_out %}{{ claim(c) }}{% endfor %}</ul>{% endif %}
+<h2>Suggested fix <span class="muted">(never executed by the agent)</span></h2>
+<ol>{% for s in b.fix.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+{% if b.fix.commands %}<pre>{{ b.fix.commands|join('\n') }}</pre>{% endif %}
+{% if b.unknowns %}<h2>Unknowns</h2><ul>{% for u in b.unknowns %}<li>{{ u }}</li>{% endfor %}</ul>{% endif %}
+</div>
+<div class="card"><h2>Evidence</h2>
+{% for e in evidence %}<details {% if e.ref in (b.root_cause.evidence or []) %}open{% endif %}>
+<summary><b>{{ e.ref }}</b> {{ e.kind }} · <code>{{ e.source }}</code> {{ e.args }} — {{ e.status }} {% if e.flags %}<span class="warn">{{ e.flags|join(', ') }}</span>{% endif %}</summary>
+<pre>{{ e.content }}</pre></details>{% endfor %}
+</div>
+{% if r.trace %}<div class="card"><h2>Agent trace</h2><table><tr><th>Node</th><th>Details</th></tr>
+{% for t in r.trace %}<tr><td><code>{{ t.node }}</code></td><td><code>{{ t|tojson }}</code></td></tr>{% endfor %}</table></div>{% endif %}
+<div class="card"><h2>Was this right?</h2>
+<form onsubmit="event.preventDefault();const f=new FormData(this);fetch('/api/reports/{{ r.id }}/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({correct:f.get('correct')==='yes',true_category:f.get('cat')||null,note:f.get('note')||null})}).then(r=>r.json()).then(j=>{this.innerHTML='Thanks — '+(j.kb_document?'added to past incidents: '+j.kb_document:'feedback saved')})">
+<select name="correct"><option value="yes">Correct</option><option value="no">Wrong</option></select>
+<select name="cat"><option value="">true category (if wrong)…</option>{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select>
+<input name="note" placeholder="note (optional)" size="30"> <button>Send</button>
+<p class="muted">Confirmed reports become past-incident documents in the knowledge base.</p></form></div>
+{% endblock %}

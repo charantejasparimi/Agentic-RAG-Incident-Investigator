@@ -1,0 +1,20 @@
+{
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatencyP95",
+        "service": "orders-api",
+        "container": "orders-api",
+        "severity": "critical"
+      },
+      "annotations": {
+        "summary": "p95 latency of GET /orders above 0.5s for 5m"
+      },
+      "startsAt": "2026-12-04T10:10:00Z",
+      "fingerprint": "a13",
+      "generatorURL": "http://grafana.local/alerting/grafana/x/view"
+    }
+  ]
+}

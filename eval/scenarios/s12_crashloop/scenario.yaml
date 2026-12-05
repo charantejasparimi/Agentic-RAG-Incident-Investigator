@@ -1,0 +1,24 @@
+id: s12_crashloop
+title: orders-api keeps restarting
+split: holdout
+provenance: synthetic
+trigger:
+  source: grafana
+  payload_file: trigger.json
+ground_truth:
+  category: app.healthcheck_crashloop
+  root_cause_keywords:
+  - timeout
+  - unhealthy
+  - warming
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: container_logs:orders-api
+evidence_map:
+  container_logs:
+    orders-api: evidence/api.log
+  container_inspect:
+    orders-api: evidence/inspect.json
+  loki_query:
+    default: evidence/events.log
+  git_recent_commits: evidence/git.txt

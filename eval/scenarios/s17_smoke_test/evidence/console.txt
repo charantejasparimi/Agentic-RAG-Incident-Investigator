@@ -1,0 +1,16 @@
+Started by GitHub push by dev
+[Pipeline] stage (Checkout)
+Cloning repository https://git.local/demo/orders-api.git
+Checking out Revision 4f1c2ab (refs/remotes/origin/main)
+[Pipeline] stage (Test)
++ pytest -q
+........................................ [100%]
+42 passed, 3 warnings in 6.02s
+[Pipeline] stage (Deploy)
++ IMAGE_TAG=57 docker compose up -d --no-build
+ Container orders-api  Started
++ ./scripts/smoke.sh http://localhost:8000/healthz
+smoke: attempt 1/5 got HTTP 502
+smoke: attempt 5/5 got HTTP 502
+ERROR: script returned exit code 1
+Finished: FAILURE

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "investigator"
+version = "0.1.0"
+description = "Agentic RAG incident investigator for Jenkins / Docker / Grafana failures"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "pydantic>=2.6",
+  "httpx>=0.27",
+  "openai>=1.30",
+  "langgraph>=0.2",
+  "numpy>=1.26",
+  "pyyaml>=6",
+  "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+embed = ["fastembed>=0.3"]
+pg = ["psycopg[binary]>=3.1", "pgvector>=0.2"]
+worker = ["celery[redis]>=5.3"]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["investigator*"]
+
+[tool.setuptools.package-data]
+investigator = ["prompts/*.md", "api/templates/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["pg: needs PG_TEST_DSN", "live: needs live services"]

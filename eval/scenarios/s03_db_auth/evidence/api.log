@@ -1,0 +1,9 @@
+2026-12-04T10:00:01.112Z INFO  uvicorn.error Started server process [1]
+2026-12-04T10:00:01.113Z INFO  uvicorn.error Waiting for application startup.
+2026-12-04T10:00:01.240Z WARNING py.warnings DeprecationWarning: datetime.datetime.utcnow() is deprecated
+2026-12-04T10:00:02.001Z INFO  app.http GET /healthz 200 3ms
+2026-12-04T10:00:02.501Z INFO  app.http GET /orders 200 41ms
+2026-12-04T10:00:03.010Z WARNING app.payments retry 1/3 calling payments sandbox: timeout after 2s (succeeded on retry)
+2026-12-04T10:10:00.120Z ERROR app.db query failed
+sqlalchemy.exc.OperationalError: (psycopg2.OperationalError) connection to server at "orders-db" (172.18.0.3), port 5432 failed: FATAL:  password authentication failed for user "orders"
+2026-12-04T10:10:00.121Z INFO  app.http GET /orders 500 12ms

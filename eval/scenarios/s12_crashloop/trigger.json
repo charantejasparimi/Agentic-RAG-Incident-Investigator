@@ -1,0 +1,20 @@
+{
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "ContainerRestarts",
+        "service": "orders-api",
+        "container": "orders-api",
+        "severity": "critical"
+      },
+      "annotations": {
+        "summary": "orders-api restarted 6 times in 15m"
+      },
+      "startsAt": "2026-12-04T10:10:00Z",
+      "fingerprint": "a12",
+      "generatorURL": "http://grafana.local/alerting/grafana/x/view"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+id: s09_dep_conflict
+title: image build failed on pip install
+split: dev
+provenance: synthetic
+trigger:
+  source: jenkins
+  payload_file: trigger.json
+ground_truth:
+  category: build.dependency_conflict
+  root_cause_keywords:
+  - pydantic
+  - conflicting dependencies
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: jenkins_console
+evidence_map:
+  jenkins_console: evidence/console.txt
+  git_recent_commits: evidence/git.txt

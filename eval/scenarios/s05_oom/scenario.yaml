@@ -1,0 +1,24 @@
+id: s05_oom
+title: worker restarting repeatedly
+split: dev
+provenance: synthetic
+trigger:
+  source: grafana
+  payload_file: trigger.json
+ground_truth:
+  category: resource.oom_killed
+  root_cause_keywords:
+  - OOMKilled
+  - '137'
+  - Out of memory
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: container_logs:orders-worker
+evidence_map:
+  container_logs:
+    orders-worker: evidence/worker.log
+  container_inspect:
+    orders-worker: evidence/inspect.json
+  loki_query:
+    default: evidence/kernel.log
+  git_recent_commits: evidence/git.txt

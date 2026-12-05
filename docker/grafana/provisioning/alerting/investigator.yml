@@ -1,0 +1,50 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: investigator
+    receivers:
+      - uid: investigator-webhook
+        type: webhook
+        settings:
+          url: http://investigator-api:8000/webhooks/grafana
+          httpMethod: POST
+          authorization_scheme: Bearer
+          authorization_credentials: $INVESTIGATOR_TOKEN
+policies:
+  - orgId: 1
+    receiver: investigator
+    group_by: [alertname, service]
+groups:
+  - orgId: 1
+    name: orders-api
+    folder: demo
+    interval: 1m
+    rules:
+      - uid: high-latency-p95
+        title: HighLatencyP95
+        condition: C
+        for: 5m
+        labels: {service: orders-api, container: orders-api, severity: warning}
+        annotations: {summary: "p95 latency of orders-api above 0.5s for 5m"}
+        data:
+          - refId: A
+            datasourceUid: prom
+            relativeTimeRange: {from: 600, to: 0}
+            model: {refId: A, expr: 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service="orders-api"}[5m])))'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0.5]}}]}
+      - uid: service-down
+        title: ServiceDown
+        condition: C
+        for: 1m
+        labels: {service: orders-api, container: orders-api, severity: critical}
+        annotations: {summary: "orders-api is not responding to scrapes"}
+        data:
+          - refId: A
+            datasourceUid: prom
+            relativeTimeRange: {from: 300, to: 0}
+            model: {refId: A, expr: 'up{job="orders-api"}'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}

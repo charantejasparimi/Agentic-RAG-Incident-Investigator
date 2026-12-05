@@ -1,0 +1,30 @@
+# Deployed the same way as a typical Jenkins -> VM setup: env_file, external network, compose up --no-build.
+services:
+  api:
+    image: ${REGISTRY:-localhost:5000}/orders-api:${IMAGE_TAG:-latest}
+    container_name: orders-api
+    env_file: [.env]
+    ports: ["8000:8000"]
+    restart: unless-stopped
+    healthcheck: {test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/healthz',timeout=4)"], interval: 15s, timeout: 5s, retries: 3, start_period: 10s}
+    labels: {logging: promtail}
+    networks: [backend-network]
+  worker:
+    image: ${REGISTRY:-localhost:5000}/orders-api:${IMAGE_TAG:-latest}
+    container_name: orders-worker
+    command: ["python", "-m", "app.worker"]
+    env_file: [.env]
+    restart: unless-stopped
+    labels: {logging: promtail}
+    networks: [backend-network]
+  db:
+    image: postgres:16-alpine
+    container_name: orders-db
+    environment: {POSTGRES_USER: orders, POSTGRES_PASSWORD: orders-pass, POSTGRES_DB: orders}
+    networks: [backend-network]
+  redis:
+    image: redis:7-alpine
+    container_name: orders-redis
+    networks: [backend-network]
+networks:
+  backend-network: {external: true}

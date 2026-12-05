@@ -1,0 +1,8 @@
+2026-12-04T10:00:01.112Z INFO  uvicorn.error Started server process [1]
+Traceback (most recent call last):
+  File "/app/app/main.py", line 5, in <module>
+    from app import reports
+  File "/app/app/reports.py", line 31
+    def monthly_summary(orders)
+                               ^
+SyntaxError: expected ':'

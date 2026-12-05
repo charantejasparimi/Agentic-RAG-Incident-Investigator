@@ -1,0 +1,20 @@
+{
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "QueueBacklog",
+        "service": "orders-worker",
+        "container": "orders-worker",
+        "severity": "critical"
+      },
+      "annotations": {
+        "summary": "orders queue depth > 500 for 10m"
+      },
+      "startsAt": "2026-12-04T10:10:00Z",
+      "fingerprint": "a04",
+      "generatorURL": "http://grafana.local/alerting/grafana/x/view"
+    }
+  ]
+}

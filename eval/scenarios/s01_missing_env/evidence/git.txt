@@ -1,0 +1,15 @@
+commit 4f1c2ab
+Date: 2026-12-04 09:40:00 +0530
+Author: dev
+
+    settings: read DATABASE_URL directly from environment
+
+ app/settings.py | 6 +++---
+
+commit 9ab03de
+Date: 2026-12-04 09:41:00 +0530
+Author: dev
+
+    docs: update README
+
+ README.md | 2 +-

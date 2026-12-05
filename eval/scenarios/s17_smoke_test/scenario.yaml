@@ -1,0 +1,22 @@
+id: s17_smoke_test
+title: deploy smoke test failed
+split: holdout
+provenance: synthetic
+trigger:
+  source: jenkins
+  payload_file: trigger.json
+ground_truth:
+  category: config.missing_env
+  root_cause_keywords:
+  - REDIS_URL
+  - KeyError
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: jenkins_console
+evidence_map:
+  jenkins_console: evidence/console.txt
+  container_inspect:
+    orders-api: evidence/inspect.json
+  container_logs:
+    orders-api: evidence/api.log
+  git_recent_commits: evidence/git.txt

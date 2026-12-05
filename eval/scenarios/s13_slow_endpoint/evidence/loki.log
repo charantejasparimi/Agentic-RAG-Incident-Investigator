@@ -1,0 +1,3 @@
+2026-12-04T10:10:00.500Z [container=orders-api] WARNING app.http slow request GET /orders took 2614ms
+2026-12-04T10:10:01.100Z [container=orders-api] WARNING app.http slow request GET /orders took 2702ms
+2026-12-04T10:10:01.200Z [container=orders-api] INFO app.enrich calling enrichment service per order (n=48)

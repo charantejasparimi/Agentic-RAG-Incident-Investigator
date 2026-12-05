@@ -101,14 +101,16 @@ def plan_tools(state: InvestigationState, deps: Deps) -> dict:
         if call.key() in done or call.key() in {a.key() for a in accepted}:
             continue
         accepted.append(call)
-    if not accepted and not state.get("tool_calls"):  # model gave nothing usable on the first round: use the playbook
+    if not accepted:  # model asked for nothing usable and we still have no proof: fall back to the playbook
         for tool in PLAYBOOK.get(t.kind, PLAYBOOK["runtime"]):
             a = default_args(tool, state["signal"])
             if tool in available and a is not None:
                 try:
-                    accepted.append(ToolCall(tool=tool, args=validate_call(tool, a, deps.job_allowlist, deps.container_allowlist), why="fallback playbook"))
+                    call = ToolCall(tool=tool, args=validate_call(tool, a, deps.job_allowlist, deps.container_allowlist), why="fallback playbook")
                 except ToolArgError:
-                    pass
+                    continue
+                if call.key() not in done:  # never repeat a call that already ran
+                    accepted.append(call)
             if len(accepted) == 3:
                 break
     accepted = accepted[: min(3, room)]

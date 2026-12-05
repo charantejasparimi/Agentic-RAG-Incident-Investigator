@@ -93,3 +93,41 @@ def test_git_tool(tmp_path):
     assert status == "ok" and "add enrichment" in out
     with pytest.raises(ValueError):
         t.run("git_recent_commits", {"repo_key": "nope", "since_hours": 24, "n": 5})
+
+
+def _ssh_settings(**kw):
+    base = dict(docker_ssh_host="test", container_allowlist=["backend-dev"])
+    base.update(kw)
+    return Settings(**base)
+
+
+def test_ssh_docker_requires_allowlist_and_non_prod():
+    assert "container_logs" in LiveToolset(_ssh_settings()).available()
+    assert "container_logs" not in LiveToolset(_ssh_settings(container_allowlist=[])).available()
+    assert "container_logs" not in LiveToolset(_ssh_settings(docker_ssh_host="prod")).available()
+    assert "container_logs" not in LiveToolset(_ssh_settings(docker_ssh_host="my-prod-box")).available()
+    assert "container_logs" not in LiveToolset(_ssh_settings(docker_ssh_host="x; rm -rf /")).available()
+
+
+def test_ssh_docker_runs_only_fixed_readonly_commands(monkeypatch):
+    calls = []
+
+    class R:
+        returncode, stdout, stderr = 0, json.dumps([{"Name": "/backend-dev", "State": {"OOMKilled": False}, "HostConfig": {}}]), ""
+
+    def fake_run(argv, **kw):
+        calls.append((argv, kw))
+        return R()
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    t = LiveToolset(_ssh_settings())
+    assert "backend-dev" in t.run("container_inspect", {"name": "backend-dev"})[0]
+    t.run("container_logs", {"name": "backend-dev", "since_min": 30, "tail": 50})
+    for argv, kw in calls:
+        assert argv[0] == "ssh" and kw["shell"] is False and argv[-2] == "test"
+        assert argv[-1].startswith("docker inspect ") or argv[-1].startswith("docker logs ")
+    assert calls[1][0][-1] == "docker logs --timestamps --since 30m --tail 50 backend-dev"
+    for bad in ("other", "backend-dev; reboot", "../x", "$(id)"):
+        with pytest.raises(ValueError):
+            t.run("container_logs", {"name": bad})
+    assert len(calls) == 2  # rejected names never reach ssh

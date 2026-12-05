@@ -5,6 +5,8 @@ Every HTTP call goes through `_get`; there is no code path that sends POST/PUT/D
 from __future__ import annotations
 
 import json
+import re
+import shlex
 import struct
 import subprocess
 import time
@@ -13,6 +15,9 @@ from typing import Any
 import httpx
 
 from .base import SPECS
+
+_SSH_HOST = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$")
+_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$")
 
 
 class LiveToolset:
@@ -25,11 +30,33 @@ class LiveToolset:
         s = self.s
         enabled = {
             "jenkins_console": bool(s.jenkins_url), "jenkins_build_info": bool(s.jenkins_url),
-            "container_inspect": bool(s.docker_proxy_url), "container_logs": bool(s.docker_proxy_url),
+            "container_inspect": self._docker_ok(), "container_logs": self._docker_ok(),
             "loki_query": bool(s.loki_url), "prom_query": bool(s.prometheus_url),
             "git_recent_commits": bool(s.git_repos), "git_show": bool(s.git_repos),
         }
         return [n for n in SPECS if enabled[n]]
+
+    def _docker_ok(self) -> bool:
+        s = self.s
+        # SSH mode is only enabled with an explicit container allowlist and a non-prod alias.
+        ssh_ok = bool(s.docker_ssh_host) and bool(s.container_allowlist) and _SSH_HOST.match(s.docker_ssh_host) and "prod" not in s.docker_ssh_host.lower()
+        return bool(s.docker_proxy_url) or bool(ssh_ok)
+
+    def _ssh_docker(self, argv: list[str], name: str) -> str:
+        """Run ONE fixed, read-only docker command on the SSH host. No shell on our side, every arg quoted."""
+        s = self.s
+        if not self._docker_ok() or s.docker_proxy_url:
+            raise RuntimeError("SSH docker mode is not enabled")
+        if name not in s.container_allowlist or not _NAME.match(name):
+            raise ValueError(f"container {name!r} is not allowlisted")
+        if argv[0] not in ("inspect", "logs"):  # defence in depth: nothing else can ever be sent
+            raise ValueError("only docker inspect/logs are allowed")
+        remote = "docker " + " ".join(shlex.quote(a) for a in argv)
+        r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "StrictHostKeyChecking=yes", s.docker_ssh_host, remote],
+                           capture_output=True, text=True, timeout=30, shell=False)
+        if r.returncode != 0:
+            raise RuntimeError((r.stderr or r.stdout).strip()[:300])
+        return r.stdout + (r.stderr if argv[0] == "logs" else "")  # docker logs writes the app's stderr to stderr
 
     def _get(self, url: str, params: dict | None = None, auth: Any = None, headers: dict | None = None) -> httpx.Response:
         r = self.http.get(url, params=params, auth=auth, headers=headers)
@@ -61,7 +88,10 @@ class LiveToolset:
 
     # --- Docker via docker-socket-proxy ------------------------------------------
     def _container_inspect(self, name: str) -> str:
-        d = self._get(f"{self.s.docker_proxy_url}/containers/{name}/json").json()
+        if self.s.docker_proxy_url:
+            d = self._get(f"{self.s.docker_proxy_url}/containers/{name}/json").json()
+        else:
+            d = json.loads(self._ssh_docker(["inspect", name], name))[0]
         st = d.get("State", {})
         health = st.get("Health") or {}
         summary = {
@@ -87,6 +117,8 @@ class LiveToolset:
         return raw.decode("utf-8", "replace")  # TTY containers are not multiplexed
 
     def _container_logs(self, name: str, since_min: int = 60, tail: int = 300) -> str:
+        if not self.s.docker_proxy_url:
+            return self._ssh_docker(["logs", "--timestamps", "--since", f"{int(since_min)}m", "--tail", str(int(tail)), name], name)
         params = {"stdout": 1, "stderr": 1, "timestamps": 1, "since": int(time.time()) - since_min * 60, "tail": tail}
         return self.demux(self._get(f"{self.s.docker_proxy_url}/containers/{name}/logs", params=params).content)
 

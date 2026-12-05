@@ -63,6 +63,7 @@ class Settings:
     jenkins_token: str = ""
     jenkins_job_allowlist: list[str] = field(default_factory=list)
     docker_proxy_url: str = ""
+    docker_ssh_host: str = ""  # SSH alias; read-only `docker inspect` / `docker logs` only
     container_allowlist: list[str] = field(default_factory=list)
     loki_url: str = ""
     prometheus_url: str = ""
@@ -106,6 +107,7 @@ class Settings:
             jenkins_token=os.getenv("JENKINS_TOKEN", ""),
             jenkins_job_allowlist=_list("JENKINS_JOB_ALLOWLIST"),
             docker_proxy_url=os.getenv("DOCKER_PROXY_URL", "").rstrip("/"),
+            docker_ssh_host=os.getenv("DOCKER_SSH_HOST", ""),
             container_allowlist=_list("CONTAINER_ALLOWLIST"),
             loki_url=os.getenv("LOKI_URL", "").rstrip("/"),
             prometheus_url=os.getenv("PROMETHEUS_URL", "").rstrip("/"),

@@ -77,3 +77,27 @@ def test_secrets_never_persisted(rt):
     s, res = _run(rt, "s03")
     stored = " ".join(e["content"] for e in rt.store.list_evidence(res.investigation_id))
     assert "172.18.0.3" not in stored and "<IP_1>" in stored
+
+
+def test_plan_falls_back_to_playbook_when_model_asks_for_nothing(rt):
+    """Real-model regression: round 2 returned no calls, so the agent gave up without reading any log."""
+    from investigator.agent.nodes import plan_tools
+    from investigator.models import PlanOut, ToolCall, Triage
+
+    s = load_scenarios(ids=["s03"])[0]
+    deps = rt.deps(tools=s.tools())
+
+    class Silent:
+        name, model = "silent", "silent"
+
+        def complete_json(self, task, messages, schema, context):
+            from investigator.models import Usage
+            return PlanOut(calls=[]), Usage(task=task)
+
+    deps.llm = Silent()
+    first = ToolCall(tool="container_inspect", args={"name": "orders-api"})
+    state = {"signal": s.signal(), "triage": Triage(kind="runtime"), "budget": rt.budget(), "tool_calls": [first], "evidence": []}
+    out = plan_tools(state, deps)
+    tools = [c.tool for c in out["pending_calls"]]
+    assert tools and first.key() not in {c.key() for c in out["pending_calls"]}
+    assert "container_logs" in tools

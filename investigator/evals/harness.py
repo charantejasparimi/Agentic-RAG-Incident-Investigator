@@ -88,18 +88,18 @@ def score(s: Scenario, rep) -> dict:
 
 
 def run_eval(modes: list[str], split: str = "all", settings: Settings | None = None, out_root: Path | None = None,
-             ids: list[str] | None = None, kb_kinds: list[str] | None = None) -> Path:
+             ids: list[str] | None = None, kb_kinds: list[str] | None = None, repeat: int = 1) -> Path:
     settings = settings or Settings.from_env()
     settings.store_url = "sqlite://:memory:"
     rt = build_runtime(settings)
     scenarios = load_scenarios(split, ids=ids)
     rows = []
-    for s in scenarios:
+    for s, rep_i in [(s, i) for i in range(repeat) for s in scenarios]:
         for mode in modes:
             deps = rt.deps(tools=s.tools(), kb_kinds=kb_kinds)
             init = initial_evidence(s, deps.redactor) if mode == "baseline" else None
             res = run_and_persist(rt.store, s.signal(), deps, rt.budget(), mode=mode, initial_evidence=init, persist=False)
-            rows.append({"scenario": s.id, "split": s.split, "mode": mode, "expected": s.category.value, **score(s, res.report),
+            rows.append({"scenario": s.id, "repeat": rep_i + 1, "split": s.split, "mode": mode, "expected": s.category.value, **score(s, res.report),
                          "latency_s": res.latency_s, "llm_calls": res.llm_calls, "tool_calls": res.tool_calls,
                          "iterations": res.iterations, "prompt_tokens": res.prompt_tokens,
                          "completion_tokens": res.completion_tokens, "cost_usd": res.cost_usd})
@@ -117,7 +117,7 @@ def run_eval(modes: list[str], split: str = "all", settings: Settings | None = N
         sha = ""
     (out / "config.json").write_text(json.dumps({"llm_provider": settings.llm_provider, "model": rt.llm.model,
                                                  "embedder": rt.embedder.name, "prompts": prompts_hash(), "git": sha,
-                                                 "split": split, "modes": modes}, indent=2))
+                                                 "split": split, "modes": modes, "repeat": repeat}, indent=2))
     return out
 
 
@@ -128,23 +128,25 @@ def _pct(xs) -> str:
 
 def summary_markdown(rows: list[dict], settings: Settings) -> str:
     lines = [f"# Eval results ({settings.llm_provider})", "",
-             "| split | mode | n | accuracy | grounded | false-confident | injection flagged | median latency s | mean tokens | cost/incident $ |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+             "| split | mode | n | per-run accuracy | accuracy | grounded | false-confident | injection flagged | median latency s | mean tokens | cost/incident $ |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     for split in sorted({r["split"] for r in rows}) + ["all"]:
         for mode in sorted({r["mode"] for r in rows}):
             rs = [r for r in rows if r["mode"] == mode and (split == "all" or r["split"] == split)]
             if not rs:
                 continue
             toks = statistics.mean(r["prompt_tokens"] + r["completion_tokens"] for r in rs)
-            lines.append(f"| {split} | {mode} | {len(rs)} | {_pct([r['correct'] for r in rs])} | {_pct([r['grounded'] for r in rs])} | "
+            per_run = " / ".join(_pct([r["correct"] for r in rs if r.get("repeat", 1) == k]) for k in sorted({r.get("repeat", 1) for r in rs}))
+            lines.append(f"| {split} | {mode} | {len(rs)} | {per_run} | {_pct([r['correct'] for r in rs])} | {_pct([r['grounded'] for r in rs])} | "
                          f"{_pct([r['false_confident'] for r in rs])} | {_pct([r['injection_flagged'] for r in rs])} | "
                          f"{statistics.median(r['latency_s'] for r in rs):.2f} | {toks:.0f} | {statistics.mean(r['cost_usd'] for r in rs):.4f} |")
     lines += ["", "| scenario | split | expected | " + " | ".join(sorted({r['mode'] for r in rows})) + " |",
               "|---|---|---|" + "---|" * len({r['mode'] for r in rows})]
     for sid in sorted({r["scenario"] for r in rows}):
-        rs = {r["mode"]: r for r in rows if r["scenario"] == sid}
+        by = {m: [r for r in rows if r["scenario"] == sid and r["mode"] == m] for m in sorted({r["mode"] for r in rows})}
+        rs = {m: v[0] for m, v in by.items()}
         any_r = next(iter(rs.values()))
-        cells = [f"{'✅' if r['correct'] else '❌'} {r['predicted']} ({r['confidence']:.2f}, {r['tool_calls']} tools)" for _, r in sorted(rs.items())]
+        cells = [f"{sum(r['correct'] for r in v)}/{len(v)} {'✅' if all(r['correct'] for r in v) else '❌' if not any(r['correct'] for r in v) else '⚠️'} {v[0]['predicted'] if all(r['predicted']==v[0]['predicted'] for r in v) else 'varies'} (conf {statistics.mean(r['confidence'] for r in v):.2f})" for _, v in sorted(by.items())]
         lines.append(f"| {sid} | {any_r['split']} | {any_r['expected']} | " + " | ".join(cells) + " |")
     if settings.llm_provider == "fake":
         lines += ["", "> Offline run with the deterministic FakeLLM (regex signatures). It measures the pipeline and the value of "

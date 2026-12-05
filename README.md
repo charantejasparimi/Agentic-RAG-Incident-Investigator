@@ -128,23 +128,24 @@ There are 17 failure scenarios in `eval/scenarios/`. Each has a trigger payload,
 | build / deploy | disk full (s06), port already allocated (s07), image tag not found (s08), pip conflict (s09), failing test (s10) |
 | perf / none | p95 latency regression (s13), nothing actually wrong (s14 → expected `unknown`) |
 
-Results, one run each, on the same 17 scenarios:
+Results on the same 17 scenarios. The real-LLM runs were repeated **3 times** each (51 runs per mode):
 
-| run | split | mode | n | accuracy | grounded | false-confident | median latency | tokens / incident |
+| run | split | mode | runs | per-run accuracy | grounded | false-confident | median latency | tokens / incident |
 |---|---|---|---|---|---|---|---|---|
-| real LLM (`deepseek-v4.1-flash` via IsoQuant) | holdout | **agent** | 8 | **100%** | 75% | 0% | 8.2 s | ~10.2k |
-| real LLM | holdout | plain RAG | 8 | 75% | 75% | 0% | 3.9 s | ~5.5k |
-| real LLM | all | **agent** | 17 | **100%** | 82% | 0% | 8.9 s | ~9.9k |
-| real LLM | all | plain RAG | 17 | 82% | 82% | 0% | 4.0 s | ~5.5k |
+| real LLM (`deepseek-v4.1-flash` via IsoQuant) | holdout | **agent** | 24 | **100% / 100% / 100%** | 88% | 0% | 9.4 s | ~10.4k |
+| real LLM | holdout | plain RAG | 24 | 75% / 75% / 75% | 75% | 0% | 4.4 s | ~5.4k |
+| real LLM | all | **agent** | 51 | **100% / 100% / 100%** | 86% | 0% | 9.2 s | ~9.6k |
+| real LLM | all | plain RAG | 51 | 82% / 82% / 82% | 82% | 0% | 4.8 s | ~5.5k |
 | offline fake LLM | all | agent / plain RAG | 17 | 100% / 76% | 94% / 71% | 0% / 0% | 0.04 s | ~7.9k / ~1.5k |
 
-Files: `eval/results/live-deepseek/` (real model) and `eval/results/sample/` (offline).
+Files: `eval/results/live-deepseek/` (real model, 3 repeats), `eval/results/live-deepseek-single-run/` and `eval/results/sample/` (offline). Reproduce with `python -m investigator eval --modes agent,baseline --repeat 3`.
 
 How to read this honestly:
-- **Plain RAG fails where the cause is not in the first log.** With the real model it missed three: s05 and s16 (the cause is `OOMKilled` in `docker inspect`, and s16 also has misleading Redis errors in the log) and s17 (a smoke test fails and the real error is in the container log). The agent found all three by choosing the right tool.
+- **Plain RAG fails where the cause is not in the first log.** With the real model it missed three scenarios in all three runs: s05 and s16 (the cause is `OOMKilled` in `docker inspect`, and s16 also has misleading Redis errors in the log) and s17 (a smoke test fails and the real error is in the container log). The agent found all three by choosing the right tool.
+- **Results were very stable.** The model at temperature 0 gave the same category in every repeat. That shows consistency, not that real incidents will be this easy.
 - **The cost is about twice the tokens and latency.** That is the trade for the extra evidence.
-- **This is a small, synthetic benchmark.** There are 17 scenarios, written by me, and I looked at the dev ones while building. Real incidents are messier, and 17/17 will not hold on them. One run each, no repeats, so there is no variance estimate. Cost shows $0 because no token price was configured.
-- **Several agent answers sit at 0.50 confidence** (s02, s06, s08, s09, s10). For those the only evidence is the Jenkins console, so the guard caps confidence at 0.5. That is intended, not a bug.
+- **This is a small, synthetic benchmark.** There are 17 scenarios, written by me, and I looked at the dev ones while building. Real incidents are messier, and 17/17 will not hold on them. Cost shows $0 because no token price was configured.
+- **Several agent answers sit at 0.50 confidence** (s02, s06, s08, s10). For those the only evidence is the Jenkins console, so the guard caps confidence at 0.5. That is intended, not a bug.
 - **False-confident was 0% in both modes**: no wrong answer reached 0.6 confidence.
 
 `grounded` means the root cause has a verified quote containing a ground-truth keyword. `false-confident` means the answer was wrong with confidence ≥ 0.6.
@@ -198,7 +199,7 @@ CLI: `python -m investigator {ingest, investigate, eval, serve, worker, graph}`.
 
 ## Limitations and next steps
 
-- Real-LLM numbers come from a single run on a small synthetic set. Next: more scenarios recorded from the demo app, and 3 repeats per scenario.
+- Real-LLM numbers come from a small synthetic set. Next: more scenarios recorded from the demo app or a real failed build.
 - Single-service view. Correlating several services, and a Kubernetes adapter, are next.
 - The live Jenkins + Grafana stack still needs one end-to-end run with injected faults, and scenarios recorded from it (`provenance: recorded`).
 - Possible outputs to add: a PR comment on the offending commit, and a PagerDuty note.
@@ -208,3 +209,10 @@ CLI: `python -m investigator {ingest, investigate, eval, serve, worker, graph}`.
 > Built an agentic RAG incident investigator (LangGraph, FastAPI, Celery, Postgres/pgvector) that triages Jenkins and Grafana failures, gathers evidence through read-only tools (Jenkins, Docker via socket proxy, Loki, Prometheus, git) and writes root-cause reports where every claim cites a verified log quote. On __ held-out injected failures it reached __% root-cause accuracy vs __% for single-shot RAG, with __% confidently-wrong answers, at $__ per incident. Hardened with secret redaction before any LLM call, prompt-injection isolation and a read-only Docker API proxy.
 
 Use only numbers you measured. Don't name a client, or use their logs, without written permission.
+
+## Run against a real test server (read-only)
+
+Tested read-only against a real test server through SSH tunnels, with a read-only Jenkins user (limited to an allowlist of test jobs) and a Grafana token.
+- **Real finding:** the agent explained ~43k errors/day in one container (`getaddrinfo ENOTFOUND` for a Redis hostname that did not exist), quoting the log line.
+- **Negative test:** given a successful Jenkins build reported as "failed", it said the build had not failed and found the runtime error instead.
+- **Alert rule:** `docker/grafana/rules/apply_rule.py` creates one Grafana alert rule (create-only, never edits or deletes). It has no notification target. The investigator is not yet deployed where Grafana can call it.

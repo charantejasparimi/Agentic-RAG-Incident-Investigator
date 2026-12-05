@@ -26,6 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--modes", default="agent,baseline")
     e.add_argument("--split", default="all", choices=["all", "dev", "holdout"])
     e.add_argument("--only", help="comma-separated scenario id prefixes")
+    e.add_argument("--repeat", type=int, default=1)
     e.add_argument("--kb", default="all", choices=["all", "runbooks-only"])
 
     s = sub.add_parser("serve", help="run the API + UI")
@@ -50,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
         from .evals.harness import run_eval
 
         out = run_eval(a.modes.split(","), a.split, settings, ids=a.only.split(",") if a.only else None,
-                       kb_kinds=["runbook"] if a.kb == "runbooks-only" else None)
+                       kb_kinds=["runbook"] if a.kb == "runbooks-only" else None, repeat=a.repeat)
         print((out / "summary.md").read_text())
         print(f"results written to {out}")
     elif a.cmd == "serve":

@@ -132,13 +132,13 @@ Results on the same 17 scenarios. The real-LLM runs were repeated **3 times** ea
 
 | run | split | mode | runs | per-run accuracy | grounded | false-confident | median latency | tokens / incident |
 |---|---|---|---|---|---|---|---|---|
-| real LLM (`deepseek-v4.1-flash` via IsoQuant) | holdout | **agent** | 24 | **100% / 100% / 100%** | 88% | 0% | 9.4 s | ~10.4k |
-| real LLM | holdout | plain RAG | 24 | 75% / 75% / 75% | 75% | 0% | 4.4 s | ~5.4k |
-| real LLM | all | **agent** | 51 | **100% / 100% / 100%** | 86% | 0% | 9.2 s | ~9.6k |
-| real LLM | all | plain RAG | 51 | 82% / 82% / 82% | 82% | 0% | 4.8 s | ~5.5k |
+| real LLM (`deepseek-v4.1-flash` via IsoQuant) | holdout | **agent** | 24 | **100% / 100% / 100%** | 88% | 0% | 9.7 s | ~10.1k |
+| real LLM | holdout | plain RAG | 24 | 75% / 75% / 75% | 75% | 0% | 4.9 s | ~5.4k |
+| real LLM | all | **agent** | 51 | **100% / 100% / 100%** | 90% | 0% | 9.9 s | ~9.8k |
+| real LLM | all | plain RAG | 51 | 82% / 82% / 82% | 82% | 0% | 5.0 s | ~5.5k |
 | offline fake LLM | all | agent / plain RAG | 17 | 100% / 76% | 94% / 71% | 0% / 0% | 0.04 s | ~7.9k / ~1.5k |
 
-Files: `eval/results/live-deepseek/` (real model, 3 repeats), `eval/results/live-deepseek-single-run/` and `eval/results/sample/` (offline). Reproduce with `python -m investigator eval --modes agent,baseline --repeat 3`.
+Files: `eval/results/live-deepseek/` (real model, 3 repeats, final code), `eval/results/live-deepseek-before-planner-fix/` (same, before the planner fix: identical accuracy), `eval/results/live-deepseek-single-run/` and `eval/results/sample/` (offline). Reproduce with `python -m investigator eval --modes agent,baseline --repeat 3`.
 
 How to read this honestly:
 - **Plain RAG fails where the cause is not in the first log.** With the real model it missed three scenarios in all three runs: s05 and s16 (the cause is `OOMKilled` in `docker inspect`, and s16 also has misleading Redis errors in the log) and s17 (a smoke test fails and the real error is in the container log). The agent found all three by choosing the right tool.
@@ -215,5 +215,5 @@ Use only numbers you measured. Don't name a client, or use their logs, without w
 Tested read-only against a real test server through SSH tunnels, with a read-only Jenkins user (limited to an allowlist of test jobs) and a Grafana token.
 - **Real finding:** the agent explained ~43k errors/day in one container (`getaddrinfo ENOTFOUND` for a Redis hostname that did not exist), quoting the log line.
 - **Negative test:** given a successful Jenkins build reported as "failed", it said the build had not failed and found the runtime error instead.
-- **Docker without installing anything:** with `DOCKER_SSH_HOST` set to a non-prod SSH alias and a `CONTAINER_ALLOWLIST`, the agent can run only `docker inspect` and `docker logs` over SSH (fixed arguments, no shell, container names allowlisted and pattern-checked, aliases containing "prod" refused). Verified live on a test container: docker logs + Loki agreed, confidence 0.88. This run also exposed a planning bug (the model once asked for no tools and gave up with "unknown" without reading any log), now fixed by falling back to the playbook and covered by a regression test. The real-model eval table above was measured before this fix.
+- **Docker without installing anything:** with `DOCKER_SSH_HOST` set to a non-prod SSH alias and a `CONTAINER_ALLOWLIST`, the agent can run only `docker inspect` and `docker logs` over SSH (fixed arguments, no shell, container names allowlisted and pattern-checked, aliases containing "prod" refused). Verified live on a test container: docker logs + Loki agreed, confidence 0.88. This run also exposed a planning bug (the model once asked for no tools and gave up with "unknown" without reading any log), now fixed by falling back to the playbook and covered by a regression test. The real-model eval was re-run after this fix with the same accuracy.
 - **Alert rule:** `docker/grafana/rules/apply_rule.py` creates one Grafana alert rule (create-only, never edits or deletes). It has no notification target. The investigator is not yet deployed where Grafana can call it.

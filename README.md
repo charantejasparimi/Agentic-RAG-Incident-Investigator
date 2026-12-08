@@ -220,13 +220,14 @@ CLI: `python -m investigator {ingest, investigate, eval, serve, worker, graph}`.
 - **A scenario:** add a folder to `eval/scenarios/` with `scenario.yaml`, `trigger.json` and `evidence/*`. Better still, record one from a real fault in the demo app.
 - **A tool:** add an args model and spec in `tools/base.py`, implement `_<name>` in `tools/live.py` with `GET` only, and add it to the fake playbook if it's useful offline.
 
+**Log shrinker handles HTTP errors:** it strips terminal color codes and keeps request lines with a 4xx/5xx status (status right after the path, so response sizes and ports are not mistaken for errors).
+
 ## Limitations and next steps
 
 Known gaps, in order of importance:
 - **Not deployed.** It runs on one machine and nothing calls it automatically. Deploying it where Jenkins and Grafana can reach it, plus a Slack webhook, is the next step.
 - **Small, self-written benchmark.** 17 synthetic scenarios, 3 runs each. Next: record scenarios from real failed builds.
-- **Few triggers.** Only one Grafana alert rule exists (Redis connection errors on the test server). Nothing fires on 5xx or 4xx bursts yet.
-- **HTTP status lines can be dropped from long logs.** The log shrinker keeps lines near words like "error" and "failed" plus the end of the log, but not bare `404`/`500` status codes, and request lines carry terminal color codes. Fix: strip color codes and keep 4xx/5xx lines.
+- **Few triggers.** Two Grafana alert rules exist on the test server (Redis connection errors, and HTTP 5xx responses from `backend-dev`). Nothing fires on 4xx bursts or other services yet.
 - **No chat interface**, no multi-service correlation, no Kubernetes adapter, no per-day LLM spend limit, and the token price is not configured, so cost shows $0.
 
 ## Resume line (fill in with **measured** numbers only)
@@ -241,4 +242,4 @@ Tested read-only against a real test server through SSH tunnels, with a read-onl
 - **Real finding:** the agent explained ~43k errors/day in one container (`getaddrinfo ENOTFOUND` for a Redis hostname that did not exist), quoting the log line.
 - **Negative test:** given a successful Jenkins build reported as "failed", it said the build had not failed and found the runtime error instead.
 - **Docker without installing anything:** with `DOCKER_SSH_HOST` set to a non-prod SSH alias and a `CONTAINER_ALLOWLIST`, the agent can run only `docker inspect` and `docker logs` over SSH (fixed arguments, no shell, container names allowlisted and pattern-checked, aliases containing "prod" refused). Verified live on a test container: docker logs + Loki agreed, confidence 0.88. This run also exposed a planning bug (the model once asked for no tools and gave up with "unknown" without reading any log), now fixed by falling back to the playbook and covered by a regression test. The real-model eval was re-run after this fix with the same accuracy.
-- **Alert rule:** `docker/grafana/rules/apply_rule.py` creates one Grafana alert rule (create-only, never edits or deletes). It has no notification target. The investigator is not yet deployed where Grafana can call it.
+- **Alert rules:** `docker/grafana/rules/apply_rule.py` creates two Grafana alert rules in an `investigator` folder (Redis connection errors; HTTP 5xx responses). It is create-only: it never edits or deletes, and re-running it changes nothing. The rules have no notification target. The investigator is not yet deployed where Grafana can call it.

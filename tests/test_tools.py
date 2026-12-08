@@ -131,3 +131,31 @@ def test_ssh_docker_runs_only_fixed_readonly_commands(monkeypatch):
         with pytest.raises(ValueError):
             t.run("container_logs", {"name": bad})
     assert len(calls) == 2  # rejected names never reach ssh
+
+
+def test_shrink_keeps_http_errors_and_strips_color():
+    esc = "\x1b"
+    lines = [f"[{esc}[32mGET /api/v1/ok {esc}[32m200{esc}[0m 3.1 ms - 20" for _ in range(1)]
+    lines = [f"GET /api/v1/items/{i} {esc}[32m200{esc}[0m {i % 7}.1 ms - 20" for i in range(3000)]
+    lines[1200] = f"GET /api/v1/missing {esc}[33m404{esc}[0m 2.2 ms - 40"
+    lines[1700] = f"POST /api/v1/pay {esc}[31m502{esc}[0m 9.9 ms - 11"
+    lines[1800] = "server listening on port 5030 after 500 ms"  # bare numbers are not HTTP errors
+    out = shrink("\n".join(lines))
+    assert "GET /api/v1/missing 404 2.2 ms" in out and "POST /api/v1/pay 502" in out
+    assert esc not in out and "[33m" not in out
+    assert "port 5030" not in out or out.count("port 5030") == 0
+    assert len(out) <= 6100
+
+
+def test_shrink_strips_color_when_esc_byte_was_lost():
+    out = shrink("GET /x [33m404[0m 1.0 ms\n" * 1, max_chars=50)
+    assert "[33m" not in out and "404" in out
+
+
+def test_http_error_pattern_ignores_response_size():
+    from investigator.tools.postprocess import _HTTP_ERR
+
+    assert not _HTTP_ERR.search("GET /api/v1/x 200 6.094 ms - 489")  # 489 is the response size, not a status
+    assert not _HTTP_ERR.search("POST /api/v1/y 201 1.0 ms - 500")
+    assert _HTTP_ERR.search("GET /api/v1/x 404 6.094 ms - 489")
+    assert _HTTP_ERR.search('POST /pay HTTP/1.1" 502') and _HTTP_ERR.search("status=500")

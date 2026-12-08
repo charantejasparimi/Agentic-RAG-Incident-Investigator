@@ -8,3 +8,4 @@ eval/results/*
 .pytest_cache/
 demo_app/.env
 demo_app/.inject_state.json
+NOTES.md

@@ -1,0 +1,21 @@
+id: s18_api500_cause_in_db_log
+title: 5xx on orders-api; api log only says 'database error'
+split: hard
+provenance: synthetic
+trigger:
+  source: grafana
+  payload_file: trigger.json
+ground_truth:
+  category: db.auth_failed
+  root_cause_keywords:
+  - password authentication failed
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: container_logs:orders-api
+evidence_map:
+  container_logs:
+    orders-api: evidence/api.log
+    orders-db: evidence/db.log
+  container_inspect:
+    orders-api: evidence/inspect.json
+  git_recent_commits: evidence/git.txt

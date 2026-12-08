@@ -1,0 +1,22 @@
+id: s29_worker_env_api_alert
+title: orders backlog growing; api looks healthy
+split: hard
+provenance: synthetic
+trigger:
+  source: grafana
+  payload_file: trigger.json
+ground_truth:
+  category: config.missing_env
+  root_cause_keywords:
+  - KeyError
+  - PAYMENT_API_KEY
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: container_logs:orders-api
+evidence_map:
+  container_logs:
+    orders-api: evidence/api.log
+    orders-worker: evidence/worker.log
+  container_inspect:
+    orders-api: evidence/inspect.json
+    orders-worker: evidence/inspect_w.json

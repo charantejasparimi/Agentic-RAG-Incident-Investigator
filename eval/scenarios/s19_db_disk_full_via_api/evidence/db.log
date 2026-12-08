@@ -1,0 +1,3 @@
+2026-12-04T10:09:59.800 UTC [41] PANIC:  could not write to file "pg_wal/xlogtemp.41": No space left on device
+2026-12-04T10:09:59.801 UTC [1] LOG:  server process (PID 41) was terminated by signal 6: Aborted
+2026-12-04T10:09:59.802 UTC [1] LOG:  terminating any other active server processes

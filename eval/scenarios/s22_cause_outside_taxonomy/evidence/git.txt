@@ -1,0 +1,7 @@
+commit 4f1c2ab
+Date: 2026-12-04 09:40:00 +0530
+Author: dev
+
+    ci: build image on arm runner
+
+ Jenkinsfile | 2 +-

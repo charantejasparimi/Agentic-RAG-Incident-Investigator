@@ -1,0 +1,15 @@
+Started by GitHub push by dev
+[Pipeline] stage (Checkout)
+Cloning repository https://git.local/demo/orders-api.git
+Checking out Revision 4f1c2ab (refs/remotes/origin/main)
+[Pipeline] stage (Test)
++ pytest -q
+........................................ [100%]
+42 passed, 3 warnings in 6.02s
+[Pipeline] stage (Deploy)
++ docker login registry.local
+Error response from daemon: Get "https://registry.local/v2/": unauthorized: token expired
++ docker pull registry.local/orders-api:67
+Error response from daemon: pull access denied for registry.local/orders-api, repository does not exist or may require 'docker login'
+ERROR: script returned exit code 1
+Finished: FAILURE

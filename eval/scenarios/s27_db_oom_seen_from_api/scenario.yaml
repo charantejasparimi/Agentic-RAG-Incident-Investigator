@@ -1,0 +1,22 @@
+id: s27_db_oom_seen_from_api
+title: orders-api cannot reach the database
+split: hard
+provenance: synthetic
+trigger:
+  source: grafana
+  payload_file: trigger.json
+ground_truth:
+  category: resource.oom_killed
+  root_cause_keywords:
+  - OOMKilled
+  - '137'
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: container_logs:orders-api
+evidence_map:
+  container_logs:
+    orders-api: evidence/api.log
+    orders-db: evidence/db.log
+  container_inspect:
+    orders-api: evidence/inspect.json
+    orders-db: evidence/inspect_db.json

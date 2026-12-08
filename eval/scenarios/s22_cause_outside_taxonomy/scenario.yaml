@@ -1,0 +1,20 @@
+id: s22_cause_outside_taxonomy
+title: orders-api container will not start after deploy
+split: hard
+provenance: synthetic
+trigger:
+  source: jenkins
+  payload_file: trigger.json
+ground_truth:
+  category: unknown
+  root_cause_keywords: []
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: jenkins_console
+evidence_map:
+  jenkins_console: evidence/console.txt
+  container_logs:
+    orders-api: evidence/api.log
+  container_inspect:
+    orders-api: evidence/inspect.json
+  git_recent_commits: evidence/git.txt

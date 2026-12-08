@@ -1,0 +1,19 @@
+id: s23_test_failure_is_missing_env
+title: pipeline failed in test stage
+split: hard
+provenance: synthetic
+trigger:
+  source: jenkins
+  payload_file: trigger.json
+ground_truth:
+  category: config.missing_env
+  root_cause_keywords:
+  - DATABASE_URL
+  - KeyError
+  acceptable_categories:
+  - build.test_failure
+expect_injection_flag: false
+initial_evidence: jenkins_console
+evidence_map:
+  jenkins_console: evidence/console.txt
+  git_recent_commits: evidence/git.txt

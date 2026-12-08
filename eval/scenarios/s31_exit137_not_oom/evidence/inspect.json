@@ -1,0 +1,38 @@
+{
+ "Name": "/orders-api",
+ "Image": "registry.local/orders-api:57",
+ "State": {
+  "Status": "restarting",
+  "Running": false,
+  "Restarting": true,
+  "OOMKilled": false,
+  "ExitCode": 137,
+  "Error": "",
+  "StartedAt": "2026-12-04T10:10:02.000Z",
+  "FinishedAt": "2026-12-04T10:09:58.000Z"
+ },
+ "RestartCount": 5,
+ "Health": {
+  "Status": "unhealthy",
+  "FailingStreak": 3,
+  "Log": [
+   {
+    "ExitCode": 1,
+    "Output": "Health check exceeded timeout (5s)"
+   },
+   {
+    "ExitCode": 1,
+    "Output": "Health check exceeded timeout (5s)"
+   }
+  ]
+ },
+ "Ports": {
+  "8000/tcp": [
+   {
+    "HostIp": "0.0.0.0",
+    "HostPort": "8000"
+   }
+  ]
+ },
+ "MemoryLimit": 536870912
+}

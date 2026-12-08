@@ -1,0 +1,12 @@
+Started by GitHub push by dev
+[Pipeline] stage (Test)
++ pytest -q
+EEEEEEEEE.....................
+==================================== ERRORS ====================================
+______________ ERROR at setup of test_create_order ______________
+tests/conftest.py:6: in db
+    url = os.environ["DATABASE_URL"]
+E   KeyError: 'DATABASE_URL'
+=========== 9 errors, 21 passed in 3.40s ===========
+ERROR: script returned exit code 1
+Finished: FAILURE

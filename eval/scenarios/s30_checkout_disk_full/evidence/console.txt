@@ -1,0 +1,8 @@
+Started by GitHub push by dev
+[Pipeline] stage (Checkout)
+Cloning repository https://git.local/demo/orders-api.git
+ > git fetch --tags --force --progress -- https://git.local/demo/orders-api.git
+error: unable to write file .git/objects/pack/tmp_pack_x9Kq1: No space left on device
+fatal: unable to write new index file
+ERROR: Error cloning remote repo 'origin'
+Finished: FAILURE

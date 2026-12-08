@@ -1,0 +1,21 @@
+id: s19_db_disk_full_via_api
+title: API errors; the database volume is full
+split: hard
+provenance: synthetic
+trigger:
+  source: grafana
+  payload_file: trigger.json
+ground_truth:
+  category: resource.disk_full
+  root_cause_keywords:
+  - No space left on device
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: container_logs:orders-api
+evidence_map:
+  container_logs:
+    orders-api: evidence/api.log
+    orders-db: evidence/db.log
+  container_inspect:
+    orders-api: evidence/inspect.json
+    orders-db: evidence/inspect_db.json

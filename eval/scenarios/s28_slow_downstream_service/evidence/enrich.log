@@ -1,0 +1,2 @@
+2026-12-04T10:09:40.000Z INFO  enrich deployed version 2.3.0 (adds per-item currency lookup)
+2026-12-04T10:10:00.400Z WARNING enrich currency lookup took 2310ms (no cache)

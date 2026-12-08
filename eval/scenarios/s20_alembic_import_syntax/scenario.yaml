@@ -1,0 +1,18 @@
+id: s20_alembic_import_syntax
+title: deploy failed running alembic
+split: hard
+provenance: synthetic
+trigger:
+  source: jenkins
+  payload_file: trigger.json
+ground_truth:
+  category: app.syntax_error
+  root_cause_keywords:
+  - SyntaxError
+  - models.py
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: jenkins_console
+evidence_map:
+  jenkins_console: evidence/console.txt
+  git_recent_commits: evidence/git.txt

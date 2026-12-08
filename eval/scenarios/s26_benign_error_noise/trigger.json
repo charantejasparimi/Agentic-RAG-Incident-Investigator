@@ -1,0 +1,20 @@
+{
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "ErrorLogRate",
+        "service": "orders-api",
+        "container": "orders-api",
+        "severity": "critical"
+      },
+      "annotations": {
+        "summary": "error log lines above 10/min"
+      },
+      "startsAt": "2026-12-04T10:10:00Z",
+      "fingerprint": "h26",
+      "generatorURL": "http://grafana.local/alerting/grafana/x/view"
+    }
+  ]
+}

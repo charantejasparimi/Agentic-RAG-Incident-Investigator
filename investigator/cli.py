@@ -24,7 +24,7 @@ def main(argv: list[str] | None = None) -> int:
 
     e = sub.add_parser("eval", help="run the evaluation harness")
     e.add_argument("--modes", default="agent,baseline")
-    e.add_argument("--split", default="all", choices=["all", "dev", "holdout"])
+    e.add_argument("--split", default="all", choices=["all", "dev", "holdout", "hard"])
     e.add_argument("--only", help="comma-separated scenario id prefixes")
     e.add_argument("--repeat", type=int, default=1)
     e.add_argument("--kb", default="all", choices=["all", "runbooks-only"])

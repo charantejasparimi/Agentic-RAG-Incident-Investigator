@@ -1,0 +1,22 @@
+id: s28_slow_downstream_service
+title: p95 latency alert on orders-api
+split: hard
+provenance: synthetic
+trigger:
+  source: grafana
+  payload_file: trigger.json
+ground_truth:
+  category: perf.latency_regression
+  root_cause_keywords:
+  - enrichment
+  - took
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: container_logs:orders-api
+evidence_map:
+  container_logs:
+    orders-api: evidence/api.log
+    orders-enrich: evidence/enrich.log
+  prom_query:
+    default: evidence/prom.txt
+  git_recent_commits: evidence/git.txt

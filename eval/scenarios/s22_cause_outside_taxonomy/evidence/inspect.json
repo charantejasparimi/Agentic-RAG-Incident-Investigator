@@ -1,0 +1,29 @@
+{
+ "Name": "/orders-api",
+ "Image": "registry.local/orders-api:57",
+ "State": {
+  "Status": "restarting",
+  "Running": false,
+  "Restarting": true,
+  "OOMKilled": false,
+  "ExitCode": 255,
+  "Error": "",
+  "StartedAt": "2026-12-04T10:10:02.000Z",
+  "FinishedAt": "2026-12-04T10:09:58.000Z"
+ },
+ "RestartCount": 6,
+ "Health": {
+  "Status": null,
+  "FailingStreak": 0,
+  "Log": []
+ },
+ "Ports": {
+  "8000/tcp": [
+   {
+    "HostIp": "0.0.0.0",
+    "HostPort": "8000"
+   }
+  ]
+ },
+ "MemoryLimit": 536870912
+}

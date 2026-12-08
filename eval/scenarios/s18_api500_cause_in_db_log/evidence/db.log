@@ -1,0 +1,2 @@
+2026-12-04T10:10:00.119 UTC [88] FATAL:  password authentication failed for user "orders"
+2026-12-04T10:10:00.119 UTC [88] DETAIL:  Role "orders" does not have a valid password.

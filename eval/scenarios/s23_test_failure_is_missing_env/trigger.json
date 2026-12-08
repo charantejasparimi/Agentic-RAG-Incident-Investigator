@@ -1,0 +1,11 @@
+{
+  "job": "orders-api-pipeline",
+  "build": 63,
+  "build_url": "http://jenkins.local/job/orders-api-pipeline/63/",
+  "result": "FAILURE",
+  "stage": "Test",
+  "commit": "4f1c2ab",
+  "branch": "main",
+  "image_tag": "63",
+  "service": "orders-api"
+}

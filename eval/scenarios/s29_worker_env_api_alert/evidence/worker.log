@@ -1,0 +1,5 @@
+2026-12-04T10:05:00.000Z INFO  worker started, queue=orders
+Traceback (most recent call last):
+  File "/app/app/worker.py", line 12, in <module>
+    KEY = os.environ["PAYMENT_API_KEY"]
+KeyError: 'PAYMENT_API_KEY'

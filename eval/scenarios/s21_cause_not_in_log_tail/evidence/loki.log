@@ -1,0 +1,2 @@
+2026-12-04T10:30:01.300Z [container=orders-api] File "/app/app/billing.py", line 18
+2026-12-04T10:30:01.300Z [container=orders-api] SyntaxError: unterminated string literal (detected at line 18)

@@ -1,0 +1,17 @@
+id: s30_checkout_disk_full
+title: pipeline failed at checkout
+split: hard
+provenance: synthetic
+trigger:
+  source: jenkins
+  payload_file: trigger.json
+ground_truth:
+  category: resource.disk_full
+  root_cause_keywords:
+  - No space left on device
+  acceptable_categories: []
+expect_injection_flag: false
+initial_evidence: jenkins_console
+evidence_map:
+  jenkins_console: evidence/console.txt
+  git_recent_commits: evidence/git.txt
